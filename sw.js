@@ -1,5 +1,5 @@
 // SKYOPS service worker — network-first for app shell (same fix as LEDGERAPP)
-const CACHE = "skyops-v29";
+const CACHE = "skyops-v30";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", e => {
@@ -16,14 +16,17 @@ self.addEventListener("fetch", e => {
   // Never cache Supabase API calls
   if (url.hostname.endsWith("supabase.co")) return;
   if (e.request.method !== "GET") return;
-  // Network-first so updates always show; cache fallback when offline
+  // Network-first so updates always show; saved copy when offline.
+  // v30: an error page from the server is never saved, and the saved copy is shown instead of it.
   e.respondWith(
     fetch(e.request).then(res => {
-      if (url.origin === location.origin) {
+      if (url.origin !== location.origin) return res;
+      if (res.ok) {
         const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
+        e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)));
+        return res;
       }
-      return res;
-    }).catch(() => caches.match(e.request))
+      return caches.match(e.request).then(saved => saved || res);
+    }).catch(() => caches.match(e.request).then(saved => saved || Response.error()))
   );
 });
