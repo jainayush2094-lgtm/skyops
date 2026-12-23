@@ -271,7 +271,7 @@ const SUPABASE_URL = "https://hdgvdononhesrwwnabtg.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkZ3Zkb25vbmhlc3J3d25hYnRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1MjA4NDcsImV4cCI6MjA5OTA5Njg0N30.wd23Pbqdqa13Zk3zB8I4N7YsJoHtctJhDfkiD5ocx7w";
 /* ===================================================================== */
 
-const APP_VERSION = "28";
+const APP_VERSION = "29";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const app = $("app");
@@ -440,10 +440,20 @@ async function renderHome(){
   $("hdrTitle").textContent="SKYOPS";
   // paint instantly from last known state; numbers refresh silently below
   app.innerHTML = homeHTML || `<div class="spin"></div>`;
-  const [{data:ords},{data:tks},{data:tds}] = await Promise.all([
-    sb.from("orders").select("*"),
-    sb.from("tasks").select("*").eq("status","OPEN"),
+  // v29: only OPEN orders and only the fields used below; old orders stay in the database.
+  // All requests start together instead of waiting for one another.
+  const safe=q=>Promise.resolve(q).catch(()=>({data:null}));
+  const [{data:ords},{data:tks},{data:tds},{data:anyOrd},{data:gp},{data:pp},{data:rr},{data:ls},{data:um},rsm] = await Promise.all([
+    sb.from("orders").select("id,status,due_date,invoice_done,dispatcher,pack_permission").in("status",["PENDING","PACKED"]),
+    sb.from("tasks").select("id,assignee,due_at").eq("status","OPEN"),
     sb.from("todos").select("id").eq("done",false).neq("kind","H"),
+    sb.from("orders").select("id").limit(1),   // can this user see any order at all? (shows/hides the Orders tile)
+    safe(sb.from("grns").select("id,verified,zoho_entered").eq("zoho_entered",false)),
+    safe(sb.from("payments").select("id").eq("zoho_entered",false)),
+    safe(sb.from("returns").select("id,status,assigned_to").neq("status","CLOSED")),
+    safe(sb.from("low_stock").select("id,urgency").eq("status","OPEN")),
+    safe(sb.from("messages").select("id").eq("recipient",me.id).is("read_at",null)),
+    isOwner()?findRestockMatches().catch(()=>[]):[],
   ]);
   const myTodos=(tds||[]).length;
   const O = ords||[], T = tks||[];
@@ -478,14 +488,7 @@ async function renderHome(){
       ${teamOverdue.length} team task${teamOverdue.length>1?"s":""} overdue</div>`;
 
   // GRN + payments pending counts (RLS trims these to what each user may see)
-  let grnPend=0, grnVerify=0, payPend=0;
-  try{
-    const [{data:gp},{data:pp}] = await Promise.all([
-      sb.from("grns").select("id,verified,zoho_entered").eq("zoho_entered",false),
-      sb.from("payments").select("id").eq("zoho_entered",false),
-    ]);
-    grnPend=(gp||[]).length; grnVerify=(gp||[]).filter(g=>!g.verified).length; payPend=(pp||[]).length;
-  }catch(e){}
+  const grnPend=(gp||[]).length, grnVerify=(gp||[]).filter(g=>!g.verified).length, payPend=(pp||[]).length;
   if(isOwner()&&grnVerify)
     notifs+=`<div class="notif notif-blue" onclick="grnTab='PENDING';nav('grn')"><span class="nico">${icn("inbox",18)}</span>
       ${grnVerify} goods-received entr${grnVerify>1?"ies":"y"} to verify</div>`;
@@ -494,17 +497,10 @@ async function renderHome(){
       ${payPend} payment${payPend>1?"s":""} pending Zoho entry</div>`;
 
   // returns + low stock counts (RLS trims per user)
-  let retUnver=0, retMine=0, retVerified=0, lsOpen=0, lsHigh=0;
-  try{
-    const [{data:rr},{data:ls}] = await Promise.all([
-      sb.from("returns").select("id,status,assigned_to").neq("status","CLOSED"),
-      sb.from("low_stock").select("id,urgency").eq("status","OPEN"),
-    ]);
-    retUnver=(rr||[]).filter(r=>r.status==="UNVERIFIED").length;
-    retMine=(rr||[]).filter(r=>r.status==="UNVERIFIED"&&r.assigned_to===me.id).length;
-    retVerified=(rr||[]).filter(r=>r.status==="VERIFIED").length;
-    lsOpen=(ls||[]).length; lsHigh=(ls||[]).filter(x=>x.urgency==="HIGH").length;
-  }catch(e){}
+  const retUnver=(rr||[]).filter(r=>r.status==="UNVERIFIED").length;
+  const retMine=(rr||[]).filter(r=>r.status==="UNVERIFIED"&&r.assigned_to===me.id).length;
+  const retVerified=(rr||[]).filter(r=>r.status==="VERIFIED").length;
+  const lsOpen=(ls||[]).length, lsHigh=(ls||[]).filter(x=>x.urgency==="HIGH").length;
   if(isAdmin()&&retUnver)
     notifs+=`<div class="notif notif-red" onclick="retTab='UNVERIFIED';nav('returns')"><span class="nico">${icn("undo",18)}</span>
       ${retUnver} return${retUnver>1?"s":""} UNVERIFIED — assign a verifier</div>`;
@@ -521,17 +517,13 @@ async function renderHome(){
     notifs+=`<div class="notif ${lsHigh?"notif-red":"notif-amber"}" onclick="lsTab='OPEN';nav('lowstock')"><span class="nico">${icn("trend",18)}</span>
       ${lsOpen} low-stock item${lsOpen>1?"s":""} to review${lsHigh?` (${lsHigh} HIGH)`:""}</div>`;
   if(isOwner()){
-    try{restockMatches=await findRestockMatches();}catch(e){restockMatches=[];}
+    restockMatches=rsm||[];
     if(restockMatches.length)
       notifs+=`<div class="notif notif-blue" onclick="openRestock()"><span class="nico">${icn("inbox",18)}</span>
         ${restockMatches.length} low-stock item${restockMatches.length>1?"s":""} received in verified goods — tap to resolve</div>`;
   }
 
-  let unread=0;
-  try{
-    const {data:um}=await sb.from("messages").select("id").eq("recipient",me.id).is("read_at",null);
-    unread=(um||[]).length;
-  }catch(e){}
+  const unread=(um||[]).length;
   if(unread)
     notifs+=`<div class="notif notif-blue" onclick="nav('chat')"><span class="nico">${icn("chat",18)}</span>
       ${unread} new message${unread>1?"s":""}</div>`;
@@ -542,7 +534,7 @@ async function renderHome(){
       ${permReq.length} order${permReq.length>1?"s":""} awaiting pack permission</div>`;
 
   const mods=[
-    {v:"orders",c:"c-blue",i:"pkg",t:"Orders",d:"New → Packed → Dispatched",b:pending.length,show:hasPower("orders_add")||hasPower("orders_pack")||isAdmin()||O.length>0},
+    {v:"orders",c:"c-blue",i:"pkg",t:"Orders",d:"New → Packed → Dispatched",b:pending.length,show:hasPower("orders_add")||hasPower("orders_pack")||isAdmin()||(anyOrd||[]).length>0},
     {v:"tasks",c:"c-green",i:"check",t:"Tasks",d:"Assign & track work",b:isAdmin()?T.length:myTasks.length,show:true},
     {v:"todos",c:"c-purple",i:"todo",t:"My To-Do",d:"Private — only you",b:myTodos,show:true},
     {v:"grn",c:"c-cyan",i:"inbox",t:"Goods Received",d:"Cartons in → Zoho tick",b:isAdmin()?grnPend:0,show:isAdmin()||hasPower("grn_add")},
