@@ -271,7 +271,7 @@ const SUPABASE_URL = "https://hdgvdononhesrwwnabtg.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkZ3Zkb25vbmhlc3J3d25hYnRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1MjA4NDcsImV4cCI6MjA5OTA5Njg0N30.wd23Pbqdqa13Zk3zB8I4N7YsJoHtctJhDfkiD5ocx7w";
 /* ===================================================================== */
 
-const APP_VERSION = "30";
+const APP_VERSION = "31";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const app = $("app");
@@ -391,6 +391,10 @@ async function boot(){
     sb.from("items").select("*").order("name"),
   ]);
   if(!prof){app.innerHTML=`<div class="empty">Profile not found. Ask admin.</div>`;return;}
+  if(prof.active===false){   // v31: switched OFF in Team
+    $("hdr").classList.add("hide");
+    app.innerHTML=`<div class="empty">Your login is switched off.<br>Please contact the owner.<div style="height:16px"></div>
+      <button class="btn btn-ghost btn-sm" onclick="sb.auth.signOut().finally(()=>location.reload())">Logout</button></div>`;return;}
   me=prof; profiles=profs||[]; customers=cust||[]; items=its||[];
   $("hdr").classList.remove("hide");
   $("userChip").textContent = me.name+" · "+me.role.toUpperCase();
@@ -567,26 +571,60 @@ async function renderOrders(){
       </div><div class="sp"></div>
       ${hasPower("orders_add")?`<button class="btn btn-blue btn-sm" onclick="openOrderForm()">＋ New</button>`:""}
     </div>
-    <div class="searchbar"><input id="ordSearch" placeholder="Search party, order #, item or code…" value="${esc(ordSearch)}" oninput="ordSearch=this.value;drawOrders()"></div>
+    <div class="searchbar"><input id="ordSearch" placeholder="Search party, order #, item or code…" value="${esc(ordSearch)}" oninput="ordSearch=this.value;ordSearchInput()"></div>
     <div id="ordList"><div class="spin"></div></div></div>`;
 
   let q=sb.from("orders").select("*, customers(name), order_items(item_name,item_id)").eq("status",ordersTab);
   if(ordersTab==="DISPATCHED"){
     q=q.order("dispatched_at",{ascending:false});
-    if(!isAdmin()) q=q.limit(20);      // staff privacy: only the last 20 dispatched
+    q=q.limit(isAdmin()?dispLim+1:20);      // staff privacy: only the last 20 dispatched; v31: owner/manager load in pages
   } else q=q.order("created_at",{ascending:false});
   const {data:ords,error}=await q;
   if(error){$("ordList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
   ordCache=ords||[];
-  drawOrders();
+  dispMore=ordersTab==="DISPATCHED"&&isAdmin()&&ordCache.length>dispLim;
+  if(dispMore)ordCache=ordCache.slice(0,dispLim);
+  if(dispSearching())await findDispatched(); else drawOrders();
 }
 let ordSearch="", ordCache=[];
+/* v31: Dispatched loads 60 at a time; search looks through ALL old orders in the database */
+const DISP_STEP=60, DISP_HITS=100;
+let dispLim=DISP_STEP, dispMore=false, dispHits=null, dispTimer=null, dispSeq=0;
+const dispSearching=()=>ordersTab==="DISPATCHED"&&isAdmin()&&ordSearch.trim().length>0;
+function ordSearchInput(){
+  clearTimeout(dispTimer);
+  if(!dispSearching()){dispSeq++;dispHits=null;drawOrders();return;}
+  dispTimer=setTimeout(findDispatched,300);
+}
+async function moreDispatched(b){b.disabled=true;b.textContent="Loading…";dispLim+=DISP_STEP;const y=window.scrollY;await renderOrders();window.scrollTo(0,y);}
+async function findDispatched(){
+  const s=ordSearch.trim(), low=s.toLowerCase(), seq=++dispSeq;
+  if(!dispSearching())return;
+  const like="%"+s.replace(/[\\%_]/g,"\\$&")+"%", cols="*, customers(name), order_items(item_name,item_id)";
+  const base=(c=cols)=>sb.from("orders").select(c).eq("status","DISPATCHED").order("dispatched_at",{ascending:false}).limit(DISP_HITS);
+  const inner="*, customers(name), order_items!inner(item_name,item_id)";
+  const jobs=[base(inner).ilike("order_items.item_name",like)];
+  const cust=customers.filter(c=>(c.name||"").toLowerCase().includes(low)).map(c=>c.id).slice(0,150);
+  if(cust.length)jobs.push(base().in("customer_id",cust));
+  const no=s.replace(/^#/,"");if(/^\d{1,9}$/.test(no))jobs.push(base().eq("order_no",Number(no)));
+  const coded=items.filter(i=>(i.code||"").toLowerCase()===low).map(i=>i.id);
+  if(coded.length)jobs.push(base(inner).in("order_items.item_id",coded));
+  const res=await Promise.all(jobs);
+  if(seq!==dispSeq||!dispSearching()||!$("ordList"))return;   // a newer search is running, or the screen changed
+  const bad=res.find(r=>r.error);
+  if(bad){$("ordList").innerHTML=`<div class="empty">${esc(bad.error.message)}</div>`;return;}
+  const m=new Map();
+  res.slice().reverse().forEach(r=>(r.data||[]).forEach(o=>m.set(o.id,o)));
+  dispHits=[...m.values()].sort((a,b)=>String(b.dispatched_at||"").localeCompare(String(a.dispatched_at||"")));
+  drawOrders();
+}
 function drawOrders(){
   if(!$("ordList"))return;
   const s=ordSearch.trim().toLowerCase();
   const itemHit=o=>(o.order_items||[]).some(l=>(l.item_name||"").toLowerCase().includes(s)
     ||((items.find(x=>x.id===l.item_id)?.code||"").toLowerCase()===s));
-  const ords=s?ordCache.filter(o=>(o.customers?.name||"").toLowerCase().includes(s)||String(o.order_no).includes(s)||itemHit(o)):ordCache.slice();
+  const inDb=dispSearching()&&dispHits;
+  const ords=inDb?dispHits.slice(0,DISP_HITS):s?ordCache.filter(o=>(o.customers?.name||"").toLowerCase().includes(s)||String(o.order_no).includes(s)||itemHit(o)):ordCache.slice();
   if(!ords.length){$("ordList").innerHTML=`<div class="empty">${s?"No match":"No "+ordersTab.toLowerCase()+" orders"}</div>`;return;}
 
   if(ordersTab==="DISPATCHED"&&isAdmin()){
@@ -595,11 +633,12 @@ function drawOrders(){
     ords.forEach(o=>{const d=new Date(o.dispatched_at||o.created_at);
       const k=d.toLocaleDateString("en-IN",{month:"long",year:"numeric"});
       (groups[k]=groups[k]||[]).push(o);});
-    $("ordList").innerHTML=Object.keys(groups).map((k,i)=>`
+    const keys=Object.keys(groups), part=k=>!s&&dispMore&&k===keys[keys.length-1]?"+":"";
+    $("ordList").innerHTML=(inDb?`<div class="sub" style="margin:0 2px 8px">${dispHits.length>=DISP_HITS?`Latest ${DISP_HITS} matches. Type more to narrow down.`:`${ords.length} match${ords.length!==1?"es":""} in all dispatched orders`}</div>`:"")+keys.map((k,i)=>`
       <details class="mdet" ${(i===0||s)?"open":""}>
-        <summary>${k} · ${groups[k].length} order${groups[k].length>1?"s":""}</summary>
+        <summary>${k} · ${groups[k].length}${part(k)} order${groups[k].length>1?"s":""}</summary>
         ${groups[k].map(orderCard).join("")}
-      </details>`).join("");
+      </details>`).join("")+(!s&&dispMore?`<button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="moreDispatched(this)">Show older orders</button>`:"");
     return;
   }
   ords.sort((a,b)=>(isUrgent(b)-isUrgent(a)));
@@ -623,8 +662,7 @@ async function toggleBillSent(id,val,fromDetail){
     :{bill_sent:false,bill_sent_by:null,bill_sent_at:null}).eq("id",id);
   if(error){toast(error.message);return;}
   await log(id,val?"BILL SENT TO CUSTOMER":"BILL MARKED NOT SENT");
-  const o=ordCache.find(x=>x.id===id);
-  if(o){o.bill_sent=val;o.bill_sent_by=val?me.id:null;o.bill_sent_at=val?new Date().toISOString():null;}
+  for(const o of [...ordCache,...(dispHits||[])].filter(x=>x.id===id)){o.bill_sent=val;o.bill_sent_by=val?me.id:null;o.bill_sent_at=val?new Date().toISOString():null;}
   toast(val?"Bill sent ✓":"Marked not sent");
   if(fromDetail)openOrder(id);
   const y=window.scrollY;drawOrders();window.scrollTo(0,y);
@@ -1379,7 +1417,7 @@ async function renderGRN(){
       </div><div class="sp"></div>
       ${hasPower("grn_add")?`<button class="btn btn-blue btn-sm" onclick="grnForm()">＋ New GRN</button>`:""}
     </div>
-    <div class="searchbar"><input id="grnSearch" type="search" autocomplete="off" placeholder="Search supplier, item, GRN #, note…" value="${esc(grnSearch)}" oninput="grnSearch=this.value;grnSearchInput()"></div>
+    <div class="searchbar"><input id="grnSearch" type="search" autocomplete="off" placeholder="${isOwner()?"Search supplier, item, GRN #, note…":"Search item, GRN #, note…"}" value="${esc(grnSearch)}" oninput="grnSearch=this.value;grnSearchInput()"></div>
     <div id="grnList"><div class="spin"></div></div></div>`;
   // v23: keep typing focus if a realtime refresh rebuilt the page mid-search
   if(hadFocus){const s=$("grnSearch");s.focus();s.setSelectionRange(s.value.length,s.value.length);}
@@ -1387,7 +1425,7 @@ async function renderGRN(){
   const {data:grns,error}=await sb.from("grns").select("*, grn_items(*)")
     .eq("zoho_entered",grnTab==="DONE").order("created_at",{ascending:false}).limit(GRN_LIM);
   if(error){$("grnList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
-  grnCache=grns||[];
+  grnCache=await grnWithSup(grns||[]);
   if(grnSearch.trim()) await grnLoadAll();
   drawGRNs();
 }
@@ -1399,9 +1437,37 @@ async function grnLoadAll(){
   // first 80 load fast; once a search is typed, pull the full history of this tab so old GRNs are findable
   if(grnFull || grnCache.length<GRN_LIM) return;
   const tab=grnTab;
-  const {data}=await sb.from("grns").select("*, grn_items(*)")
-    .eq("zoho_entered",tab==="DONE").order("created_at",{ascending:false}).limit(3000);
-  if(data && tab===grnTab){ grnCache=data; grnFull=true; }
+  const data=await fetchAll(()=>sb.from("grns").select("*, grn_items(*)")
+    .eq("zoho_entered",tab==="DONE").order("created_at",{ascending:false}).order("id"));
+  if(data && tab===grnTab){ grnCache=await grnWithSup(data); grnFull=true; }
+}
+/* v31: the server sends at most 1,000 rows per request, so read long lists page by page */
+async function fetchAll(makeQuery,max=20000){
+  const out=[];
+  for(let from=0;from<max;from+=1000){
+    const {data,error}=await makeQuery().range(from,from+999);
+    if(error)return out.length?out:null;
+    out.push(...(data||[]));
+    if(!data||data.length<1000)break;
+  }
+  return out;
+}
+/* v31: supplier names live in a private table that only the owner can read */
+async function grnWithSup(list){
+  if(!isOwner()||!list.length)return list;
+  const rows=list.length<=100
+    ?(await sb.from("grn_private").select("grn_id,supplier").in("grn_id",list.map(g=>g.id))).data
+    :await fetchAll(()=>sb.from("grn_private").select("grn_id,supplier").order("grn_id"));
+  const m=new Map((rows||[]).map(r=>[r.grn_id,r.supplier]));
+  list.forEach(g=>{if(m.has(g.id))g.supplier=m.get(g.id);});
+  return list;
+}
+async function saveGrnSup(id){
+  const v=$("gSupEdit").value.trim();
+  const {error}=await sb.from("grn_private").upsert({grn_id:id,supplier:v});
+  if(error){toast(error.message);return;}
+  const g=grnCache.find(x=>x.id===id);if(g)g.supplier=v;
+  toast("Supplier saved ✓");drawGRNs();
 }
 function grnHay(g){
   const codes=g.grn_items.map(l=>(items.find(i=>i.id===l.item_id)||{}).code||"");
@@ -1448,7 +1514,7 @@ function grnForm(){
   modal(`<h2>New Goods Received</h2>
     <label>Date</label><input id="gDate" type="date" value="${new Date().toISOString().slice(0,10)}">
     <label>Number of cartons</label><input id="gCartons" type="number" min="0" inputmode="numeric" placeholder="e.g. 12">
-    <label>From (optional)</label><input id="gSupplier" placeholder="Supplier / transporter name">
+    ${isOwner()?`<label>Supplier (only you can see this)</label><input id="gSupplier" placeholder="Supplier name">`:""}
     <label>Items</label>
     <input id="gItem" placeholder="Search item to add…" oninput="pickGrnItem()">
     <div class="pick hide" id="grnItemPick"></div>
@@ -1487,19 +1553,25 @@ async function saveGRN(){
   if(!grnLines.length){toast("Add at least one item");return;}
   if(grnLines.some(l=>!(l.qty>0))){toast("Check quantities");return;}
   const {data:g,error}=await sb.from("grns").insert({grn_date:$("gDate").value,cartons,
-    supplier:$("gSupplier").value.trim(),note:$("gNote").value.trim(),created_by:me.id}).select().single();
+    note:$("gNote").value.trim(),created_by:me.id}).select().single();
   if(error){toast(error.message);return;}
   await sb.from("grn_items").insert(grnLines.map(l=>({grn_id:g.id,item_id:l.item_id,item_name:l.item_name,unit:l.unit,qty:l.qty})));
-  toast("GRN #"+g.grn_no+" saved — sent to admin");closeModal();renderGRN();
+  const sup=$("gSupplier")?.value.trim();
+  let supErr=null;
+  if(sup)supErr=(await sb.from("grn_private").upsert({grn_id:g.id,supplier:sup})).error;
+  toast(supErr?"GRN #"+g.grn_no+" saved, but the supplier name was not. Open the GRN and add it.":"GRN #"+g.grn_no+" saved — sent to admin");closeModal();renderGRN();
   }finally{unlock();}
 }
 async function openGRN(id){
   const {data:g}=await sb.from("grns").select("*, grn_items(*)").eq("id",id).single();
   if(!g){toast("Not found");return;}
+  await grnWithSup([g]);
   modal(`<div class="row"><h2>GRN #${g.grn_no}</h2><div class="sp"></div>
       ${g.verified?`<span class="chip ch-blue">VERIFIED</span>`:`<span class="chip ch-amber">UNVERIFIED</span>`}
       ${g.zoho_entered?`<span class="chip ch-green">ZOHO ✓</span>`:`<span class="chip ch-red">NOT IN ZOHO</span>`}</div>
-    <div class="sub">${fmtD(g.grn_date)} · ${g.cartons} cartons${g.supplier?" · from "+esc(g.supplier):""} · by ${esc(pname(g.created_by))}</div>
+    <div class="sub">${fmtD(g.grn_date)} · ${g.cartons} cartons · by ${esc(pname(g.created_by))}</div>
+    ${isOwner()?`<label>Supplier (only you can see this)</label><div class="row"><input id="gSupEdit" value="${esc(g.supplier||"")}" placeholder="Supplier name" style="flex:1">
+      <button class="btn btn-ghost btn-sm" onclick="saveGrnSup('${g.id}')">Save</button></div>`:""}
     ${g.note?`<div class="card" style="margin-top:10px;padding:10px 12px;font-size:13px">${esc(g.note)}</div>`:""}
     <label>Items received</label>
     <div>${g.grn_items.map(l=>`<div class="itemline">
@@ -2030,7 +2102,7 @@ async function renderChat(){
   });
   const emps=partners;
   app.innerHTML=`<div class="page">
-    <div class="sub" style="margin-bottom:10px">${isOwner()?"Private 1-to-1 threads — only you and that employee can read them.":"Private threads with each owner — pick who to message."} Photos auto-delete after 30 days.</div>
+    <div class="sub" style="margin-bottom:10px">${isOwner()?"Private 1-to-1 threads — only you and that employee can read them.":"Private threads with each owner — pick who to message."} Photos auto-delete after 50 days.</div>
     ${emps.map(p=>{const t=byUser[p.id];return `
     <div class="card tap" onclick="enterThread('${p.id}')">
       <div class="row"><span class="title">${esc(p.name)}</span><div class="sp"></div>
@@ -2332,7 +2404,7 @@ async function deletePhoto(table,col,id,path,reopen){
   if(reopen)reopen(id);else openThread();
 }
 
-/* ---- photo utils: compress ≤300 KB, auto-delete after 30 days ---- */
+/* ---- photo utils: compress ≤300 KB, auto-delete after 50 days ---- */
 async function compressImage(file,maxKB=300){
   const img=await createImageBitmap(file);
   let w=img.width,h=img.height;const maxDim=1600;
@@ -2351,7 +2423,7 @@ async function compressImage(file,maxKB=300){
 }
 async function cleanupOldPhotos(){
   try{
-    const cutoff=Date.now()-30*24*3600*1000;
+    const cutoff=Date.now()-50*24*3600*1000;   // v31: 50 days
     for(const folder of ["tasks","payments","returns","chat","orders"]){
       const {data:files}=await sb.storage.from("photos").list(folder,{limit:200,sortBy:{column:"created_at",order:"asc"}});
       const old=(files||[]).filter(f=>{
