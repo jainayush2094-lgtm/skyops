@@ -271,7 +271,7 @@ const SUPABASE_URL = "https://hdgvdononhesrwwnabtg.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkZ3Zkb25vbmhlc3J3d25hYnRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1MjA4NDcsImV4cCI6MjA5OTA5Njg0N30.wd23Pbqdqa13Zk3zB8I4N7YsJoHtctJhDfkiD5ocx7w";
 /* ===================================================================== */
 
-const APP_VERSION = "33";
+const APP_VERSION = "34";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const app = $("app");
@@ -1589,21 +1589,23 @@ function drawGRNs(){
   else if(words.length) html=`<div class="sub" style="margin:0 2px 8px">${list.length} match${list.length!==1?"es":""}</div>`+html;
   $("grnList").innerHTML=html;
 }
-function grnForm(){
-  grnLines=[];
-  modal(`<h2>New Goods Received</h2>
-    <label>Date</label><input id="gDate" type="date" value="${new Date().toISOString().slice(0,10)}">
-    <label>Number of cartons</label><input id="gCartons" type="number" min="0" inputmode="numeric" placeholder="e.g. 12">
-    ${isOwner()?`${venBox("gSupplier","")}
-    <label>Vendor's bill number (only you can see this)</label><input id="gBillNo" autocomplete="off" placeholder="Leave empty if the bill has not come">`:""}
+let grnEd=null;
+function grnForm(g){
+  grnEd=g||null;grnLines=g?g.grn_items.map(l=>({id:l.id,item_id:l.item_id,item_name:l.item_name,unit:l.unit,qty:Number(l.qty)})):[];
+  modal(`<h2>${g?"Edit GRN #"+g.grn_no:"New Goods Received"}</h2>
+    <label>Date</label><input id="gDate" type="date" value="${g?g.grn_date:new Date().toISOString().slice(0,10)}">
+    <label>Number of cartons</label><input id="gCartons" type="number" min="0" inputmode="numeric" placeholder="e.g. 12" value="${g?g.cartons:""}">
+    ${isOwner()?`${venBox("gSupplier",g?.supplier)}
+    <label>Vendor's bill number (only you can see this)</label><input id="gBillNo" autocomplete="off" value="${esc(g?.bill_no||"")}" placeholder="Leave empty if the bill has not come">`:""}
     <label>Items</label>
     <input id="gItem" placeholder="Search item to add…" oninput="pickGrnItem()">
     <div class="pick hide" id="grnItemPick"></div>
     <div id="gLines" style="margin-top:8px"></div>
-    <label style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:14px;margin:16px 0 4px;cursor:pointer"><input id="gInv" type="checkbox" style="width:20px;height:20px;flex:none"> Vendor's invoice received with the goods</label>
-    <label>Note (optional)</label><textarea id="gNote" rows="2"></textarea>
+    ${g?"":`<label style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:14px;margin:16px 0 4px;cursor:pointer"><input id="gInv" type="checkbox" style="width:20px;height:20px;flex:none"> Vendor's invoice received with the goods</label>`}
+    <label>Note (optional)</label><textarea id="gNote" rows="2">${esc(g?.note||"")}</textarea>
     <div style="height:16px"></div>
-    <button class="btn btn-blue btn-block" onclick="saveGRN()">Save GRN</button>`);
+    <button class="btn btn-blue btn-block" onclick="${g?"saveGrnEdit()":"saveGRN()"}">${g?"Save changes":"Save GRN"}</button>
+    ${g?`<button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="openGRN('${g.id}')">Cancel</button>`:""}`);
   drawGrnLines();loadVens();
 }
 function pickGrnItem(){
@@ -1644,6 +1646,42 @@ async function saveGRN(){
   toast(supErr?"GRN #"+g.grn_no+" saved, but the vendor and bill number were not. Open the GRN and add them.":"GRN #"+g.grn_no+" saved — sent to admin");closeModal();renderGRN();
   }finally{unlock();}
 }
+/* a purchase bill, even a draft, is a copy of the GRN: from then on changes are made in the bill */
+async function grnBilled(id){
+  const [a,b]=await Promise.all([sb.from("grns").select("zoho_entered,books_done").eq("id",id).maybeSingle(),sb.from("books_bills").select("status").eq("grn_id",id)]);
+  if(a.error||b.error||!a.data){toast(a.error||b.error?"Could not check the bill. Try again.":"This GRN was deleted");return true;}
+  if(b.data.length){toast(b.data[0].status==="draft"?"A draft bill of this GRN is in Books. Change the draft, or delete it first.":"The purchase bill is already made. Change the bill in Books.");return true;}
+  if(a.data.zoho_entered||a.data.books_done){toast("The bill of this GRN is already entered");return true;}
+  return false;
+}
+async function editGRN(id){
+  if(!isOwner()||!(await grnKeep(id))||await grnBilled(id))return;
+  const {data:g,error}=await sb.from("grns").select("*, grn_items(*)").eq("id",id).single();
+  if(error||!g){toast(error?.message||"Not found");return;}
+  await grnWithSup([g]);grnForm(g);
+}
+async function saveGrnEdit(){
+  const g=grnEd;if(!g||lock())return;
+  try{
+  if(!$("gDate").value){toast("Enter the date");return;}
+  if(!grnLines.length){toast("Add at least one item");return;}
+  if(grnLines.some(l=>!(l.qty>0))){toast("Check quantities");return;}
+  if(await grnBilled(g.id))return;
+  const s0=$("gSupplier").value.trim(),sup=venFind(s0)?.name||s0,bn=$("gBillNo").value.trim(),was=new Map(g.grn_items.map(l=>[l.id,l]));
+  const add=grnLines.filter(l=>!l.id),chg=grnLines.filter(l=>l.id&&Number(was.get(l.id).qty)!==l.qty),gone=g.grn_items.filter(l=>!grnLines.some(x=>x.id===l.id)).map(l=>l.id);
+  const step=async q=>{const {data,error}=await q;if(error)throw error;if(!data?.length)throw new Error("Not saved. Open the GRN again and check it.");};
+  try{
+    await step(sb.from("grns").update({grn_date:$("gDate").value,cartons:parseInt($("gCartons").value)||0,note:$("gNote").value.trim()}).eq("id",g.id).select("id"));
+    await step(sb.from("grn_private").upsert({grn_id:g.id,supplier:sup,bill_no:bn}).select("grn_id"));
+    if(add.length)await step(sb.from("grn_items").insert(add.map(l=>({grn_id:g.id,item_id:l.item_id,item_name:l.item_name,unit:l.unit,qty:l.qty}))).select("id"));
+    for(const l of chg)await step(sb.from("grn_items").update({qty:l.qty}).eq("id",l.id).select("id"));
+    if(gone.length)await step(sb.from("grn_items").delete().in("id",gone).select("id"));
+    try{localStorage.removeItem("skyops_bill_g~"+g.id);}catch(e){}
+    toast("GRN #"+g.grn_no+" changed ✓");
+  }catch(e){toast("Not everything was saved. Check the GRN. "+(e.message||""));}
+  await openGRN(g.id);if($("grnList"))renderGRN();
+  }finally{unlock();}
+}
 async function openGRN(id){
   const {data:g}=await sb.from("grns").select("*, grn_items(*)").eq("id",id).single();
   if(!g){toast("Not found");return;}
@@ -1668,6 +1706,7 @@ async function openGRN(id){
     ${isAdmin()?`<button class="btn ${g.inv_received?"btn-ghost":"btn-green"} btn-block" onclick="toggleInvRec('${g.id}',${!g.inv_received},true)">${g.inv_received?"Undo: invoice not received":"Mark invoice RECEIVED"}</button><div style="height:8px"></div>`:""}
     ${isOwner()&&g.verified?`<button class="btn ${g.zoho_entered?"btn-ghost":"btn-blue"} btn-block" onclick="grnToBooks('${g.id}')">${g.zoho_entered?"Open bill in Books":"Make purchase bill in Books"}</button><div style="height:8px"></div>`:""}
     ${isOwner()&&!g.zoho_entered?`<button class="btn btn-ghost btn-block" onclick="zohoGRN('${g.id}')">✓ Entered in Zoho</button>`:""}
+    ${isOwner()&&!g.zoho_entered&&!g.books_done?`<div style="height:8px"></div><button class="btn btn-ghost btn-block" onclick="editGRN('${g.id}')">Edit GRN</button>`:""}
     ${isOwner()?`<div style="height:8px"></div><button class="btn btn-red btn-block" onclick="delGRN('${g.id}')">Delete GRN</button>`:""}`);
   if(isOwner()){grnWas={id:g.id,s:g.supplier||"",b:g.bill_no||""};loadVens();}
 }
