@@ -145,7 +145,7 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
 <div id="modalHost"></div>
 <script>
 const SUPABASE_URL="https://hdgvdononhesrwwnabtg.supabase.co", SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkZ3Zkb25vbmhlc3J3d25hYnRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1MjA4NDcsImV4cCI6MjA5OTA5Njg0N30.wd23Pbqdqa13Zk3zB8I4N7YsJoHtctJhDfkiD5ocx7w";
-const BOOKS_VERSION="6.4", LS="skyops_";
+const BOOKS_VERSION="6.5", LS="skyops_";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id), app=$("app");
 let FIRM={inv_name:"Testing & Training",inv_line:"Uttarakhand, India",name:"SKY IMPEX",line:"Rishikesh, Uttarakhand"};
@@ -331,9 +331,9 @@ let F=null;
 async function payForm(o){
   F={...o,choose:!!o.choose,alloc:o.alloc||{},wo:num(o.v.writeoff)>0};
   modal(`${o.head||`<h2>${o.kind==="edit"?"Edit payment #"+o.number:"Add payment"}</h2>`}
-    ${o.party?`<div class="card" style="margin-top:12px;padding:11px 13px"><div class="row"><div style="flex:1"><div style="font-weight:600;font-size:14px">${esc(o.party.name)}</div><div class="sub" id="pfDues"></div></div>${o.kind!=="approve"?`<button class="btn btn-ghost btn-sm" onclick="changeParty()">Change</button>`:""}</div></div>`
+    ${o.party?`<div class="card" style="margin-top:12px;padding:11px 13px"><div class="row"><div style="flex:1"><div style="font-weight:600;font-size:14px">${esc(o.party.name)}</div><div class="sub" id="pfDues"></div></div>${o.kind!=="approve"&&!o.bill?`<button class="btn btn-ghost btn-sm" onclick="changeParty()">Change</button>`:""}</div></div>`
       :`<label for="pfFind">Customer</label><input id="pfFind" placeholder="Search customer" autocomplete="off" oninput="findParty()"><div class="pick hide" id="pfPick"></div>`}
-    <div id="pfWarn"></div>
+    <div id="pfPend"></div><div id="pfWarn"></div>
     <div class="two"><div><label for="pfAmt">Amount received (₹)</label><input id="pfAmt" type="number" min="0" step="any" inputmode="decimal" value="${o.v.amount||""}" oninput="pfCalc()"></div>
       <div><label for="pfDate">Date</label><input id="pfDate" type="date" max="${isoIST()}" value="${o.v.date||isoIST()}" onchange="pfTwin()"></div></div>
     <label>Mode</label><div class="row" style="gap:6px;flex-wrap:wrap" id="pfMode">${MODES.map(m=>`<button class="tab ${o.v.mode===m[0]?"on":""}" data-m="${m[0]}" onclick="[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on');pfDraft()">${m[1]}</button>`).join("")}</div>
@@ -341,8 +341,8 @@ async function payForm(o){
     <label for="pfNote">Note (optional)</label><input id="pfNote" value="${esc(o.v.note)}" oninput="pfDraft()">
     <div id="pfInv"></div>${o.photo||""}
     <button class="btn btn-green btn-block" style="margin-top:18px" id="pfGo" onclick="pfSave()">${o.kind==="approve"?"Approve":"Save payment"}</button>
-    ${o.kind==="approve"?`<button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="rejectForm('${o.skyops.id}')">Reject</button>`:""}`);
-  if(o.party)await pfInvoices();
+    ${o.kind==="approve"?`<button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="rejectForm('${o.skyops.id}')">Reject</button>`:""}${o.bill?`<button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="openInvoice('${o.bill.id}')">Back to the bill</button>`:""}`);
+  if(o.party){if(o.kind==="add")pfPending();await pfInvoices();}
 }
 async function pfInvoices(){
   const mine=F;const [inv,b]=await Promise.all([all(()=>sb.from("books_invoice_bal").select("id,number,date,total,balance").eq("party_id",F.party.id).gt("balance",0).order("date").order("number").order("id")),
@@ -363,15 +363,19 @@ function split(amt){ // how the money will settle invoices
   for(const i of F.inv||[]){if(F.choose&&!(i.id in F.alloc))continue;if(left<=0)break;const x=r2(Math.min(left,i.balance));out.push([i,x]);left=r2(left-x);}
   return {out,left};
 }
+/* money a staff member has already entered in SkyOps must not be entered a second time */
+async function pfPending(){const mine=F;try{const c=await q(sb.from("books_parties").select("customer_id").eq("id",F.party.id).maybeSingle());if(!c?.customer_id)return;
+  const l=await q(sb.from("payments").select("id,amount,mode,created_at,created_by").eq("customer_id",c.customer_id).eq("books_status","PENDING").order("created_at"));if(F!==mine||!$("pfPend")||!l.length)return;
+  $("pfPend").innerHTML=`<div class="notif notif-red" style="margin-top:12px;cursor:default">Already collected in SkyOps and waiting for your approval. If it is the same money, approve that one and do not enter it again.${l.slice(0,3).map(x=>`<button class="btn btn-ghost btn-sm btn-block" style="margin-top:8px" onclick="openPending('${x.id}')">${rs(x.amount)}, ${modeName(x.mode)}, ${esc(pname(x.created_by))}, ${fmtD(isoIST(new Date(x.created_at)))}</button>`).join("")}</div>`;}catch(e){}}
 function pfCalc(){
   if(!F.inv||!$("pfInv"))return;const amt=r2(num($("pfAmt").value)),{out,left}=split(amt);
   const last=out[out.length-1],gap=last?r2(last[0].balance-last[1]):0;       // what stays unpaid on the last invoice touched
   const woOld=$("pfWo")?.value;if(!F.woTouched)F.woAmt=F.wo&&num(F.v.writeoff)&&F.kind==="edit"&&!F.moved?num(F.v.writeoff):gap;else F.woAmt=num(woOld);
   $("pfInv").innerHTML=`<label>Settles</label><div class="card" style="padding:10px 13px;margin-bottom:0">
-    ${F.choose?F.inv.map(i=>{const s=out.find(o=>o[0].id===i.id);return `<label class="invck"><input type="checkbox" class="ck" ${i.id in F.alloc?"checked":""} onchange="pick('${i.id}',this.checked)"><span style="flex:1">#${esc(i.number)} <span class="sub">${fmtD(i.date)} · due ${rs(i.balance)}</span></span><b>${s?rs(s[1]):""}</b></label>`;}).join("")
+    ${F.choose&&F.bill&&!F.more?out.map(([i,x])=>`<div class="itemline" style="padding:6px 0"><span class="nm" style="font-weight:500">#${esc(i.number)} <span class="u">${fmtD(i.date)}</span></span><span>${rs(x)}${x<i.balance?` <span class="sub">of ${rs(i.balance)}</span>`:""}</span></div>`).join(""):F.choose?F.inv.map(i=>{const s=out.find(o=>o[0].id===i.id);return `<label class="invck"><input type="checkbox" class="ck" ${i.id in F.alloc?"checked":""} onchange="pick('${i.id}',this.checked)"><span style="flex:1">#${esc(i.number)} <span class="sub">${fmtD(i.date)} · due ${rs(i.balance)}</span></span><b>${s?rs(s[1]):""}</b></label>`;}).join("")
       :out.slice(0,6).map(([i,x])=>`<div class="itemline" style="padding:6px 0"><span class="nm" style="font-weight:500">#${esc(i.number)} <span class="u">${fmtD(i.date)}</span></span><span>${rs(x)}${x<i.balance?` <span class="sub">of ${rs(i.balance)}</span>`:""}</span></div>`).join("")+(out.length>6?`<div class="sub">and ${out.length-6} more invoices</div>`:"")}
     ${left>0&&amt?`<div class="sub" style="margin-top:6px">${rs(left)} stays as advance</div>`:""}${!out.length&&!left?`<div class="sub">Enter the amount</div>`:""}
-    ${F.inv.length>1?`<button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="F.choose=!F.choose;F.alloc={};pfCalc()">${F.choose?"Use oldest first":"Choose invoices"}</button>`:""}</div>
+    ${F.inv.length>1?`<button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="${F.bill&&!F.more?"F.more=true":"F.choose=!F.choose;F.alloc={}"};pfCalc()">${F.bill&&!F.more?"Settle other invoices also":F.choose?"Use oldest first":"Choose invoices"}</button>`:""}</div>
     ${last&&(gap>0||F.wo)?`<label class="invck" style="margin-top:12px"><input type="checkbox" class="ck" id="pfWoCk" ${F.wo?"checked":""} onchange="F.wo=this.checked;F.woTouched=false;F.moved=true;pfCalc()"><span>Write off the balance (discount)</span></label>
       ${F.wo?`<div class="row"><input id="pfWo" type="number" min="0" step="any" inputmode="decimal" value="${F.woAmt||""}" aria-label="Write-off amount" oninput="F.woTouched=true;F.woAmt=num(this.value);after()"></div>`:""}`:""}
     <div class="sub" id="pfAfter" style="margin-top:10px;font-size:13px"></div>`;
@@ -383,7 +387,7 @@ function pick(id,on){if(on)F.alloc[id]=1;else delete F.alloc[id];pfCalc();}
 async function pfTwin(){if(!F.party||!$("pfWarn"))return;const a=num($("pfAmt").value),d=$("pfDate").value;if(!a||!d){$("pfWarn").innerHTML="";return;}
   try{const t=await twins(F.party.id,a,d,F.id);if($("pfWarn"))$("pfWarn").innerHTML=t.length?`<div class="notif notif-red" style="margin-top:12px;cursor:default">Check first: the same amount from this customer is already entered (${t.map(x=>`#${x.number} on ${fmtD(x.date)}${x.origin==="zoho"?", from Zoho":""}`).join("; ")}).</div>`:"";}catch(e){}}
 const DK=()=>LS+"payment_draft";
-function pfDraft(){if(F?.kind!=="add"||!$("pfAmt"))return;try{localStorage.setItem(DK(),JSON.stringify({t:Date.now(),party:F.party,v:pfRead()}));}catch(e){}}
+function pfDraft(){if(F?.kind!=="add"||F.bill||!$("pfAmt"))return;try{localStorage.setItem(DK(),JSON.stringify({t:Date.now(),party:F.party,v:pfRead()}));}catch(e){}}
 const pfRead=()=>({amount:r2(num($("pfAmt").value)),date:$("pfDate").value,mode:document.querySelector("#pfMode .on")?.dataset.m||null,reference:$("pfRef").value.trim(),note:$("pfNote").value.trim()});
 const pfSave=()=>once(async()=>{
   if(!F.party){toast("Choose the customer");return;}const v=pfRead();
@@ -394,9 +398,10 @@ const pfSave=()=>once(async()=>{
   if(F.choose)p.allocations=split(v.amount).out.map(([i,x])=>({invoice_id:i.id,amount:x}));
   $("pfGo").disabled=true;
   try{const id=F.kind==="approve"?await rpc("books_approve",{p_skyops:F.skyops.id,p}):await rpc("books_save_payment",{p_id:F.id||null,p});
-    if(F.kind==="add")try{localStorage.removeItem(DK());}catch(e){}
-    toast(F.kind==="approve"?"Approved":"Saved");F=null;await render(true);openPayment(id);
+    const bl=F.bill;if(F.kind==="add"&&!bl)try{localStorage.removeItem(DK());}catch(e){}
+    toast(F.kind==="approve"?"Approved":"Saved");F=null;await render(true);bl?openInvoice(bl.id):openPayment(id);
   }catch(e){toast(nice(e),5000);if($("pfGo"))$("pfGo").disabled=false;}});
+function payInv(){const i=S.inv;payForm({kind:"add",bill:{id:i.id,number:i.number},choose:true,alloc:{[i.id]:1},party:{id:i.party_id,name:i.party},head:`<h2>Collect payment</h2><div class="sub">Invoice #${esc(i.number)}, ${rs(i.balance)} due</div>`,v:{amount:num(i.balance),date:isoIST(),mode:null,reference:"",note:""}});}
 function addPayment(party){
   let d=null;try{d=JSON.parse(localStorage.getItem(DK())||"null");}catch(e){}
   if(d&&Date.now()-d.t<864e5&&d.v?.amount&&(!party||d.party?.id===party.id)){toast("Unfinished entry restored");payForm({kind:"add",party:party||d.party,v:d.v});return;}
@@ -527,7 +532,7 @@ async function openInvoice(id){
     ${a.length?`<label>Settled by</label>${a.map(x=>x.books_payments?`<div class="itemline" style="cursor:pointer" onclick="openPayment('${x.payment_id}')"><span class="nm">Payment #${x.books_payments.number} <span class="u">${fmtD(x.books_payments.date)} · ${modeName(x.books_payments.mode)}</span></span>${rs(x.amount)}</div>`
       :`<div class="itemline" ${x.books_credits.kind==="CREDIT_NOTE"?`style="cursor:pointer" onclick="openCredit('${x.books_credits.id}')"`:""}><span class="nm">${KIND[x.books_credits.kind]}${x.books_credits.kind==="CREDIT_NOTE"?" "+esc(x.books_credits.number):""} <span class="u">${fmtD(x.books_credits.date)}</span></span>${rs(x.amount)}</div>`).join("")}`:""}
     <div id="ivM"></div>${dft&&can("books_approve")?`<button class="btn btn-green btn-block" style="margin-top:18px" onclick="approveInv()">Approve</button>`:""}
-    <button class="btn ${dft?"btn-ghost":"btn-green"} btn-block" style="margin-top:${dft?8:18}px" onclick="invoicePdf()">${dft?"Preview PDF":"Share PDF"}</button>
+    ${!dft&&num(i.balance)>0&&can("books_approve")?`<button class="btn btn-green btn-block" style="margin-top:18px" onclick="payInv()">Collect payment</button>`:""}<button class="btn ${dft||(num(i.balance)>0&&can("books_approve"))?"btn-ghost":"btn-green"} btn-block" style="margin-top:${dft||(num(i.balance)>0&&can("books_approve"))?8:18}px" onclick="invoicePdf()">${dft?"Preview PDF":"Share PDF"}</button>
     ${(dft?canBill():can("books_approve"))?`<button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="closeModal();setTimeout(()=>go('edit/i~${i.id}'),80)">Edit</button>`:""}
     ${(dft?canBill():isOwner())?`<button class="btn btn-ghost btn-block" style="margin-top:8px;color:var(--red)" onclick="delInv()">Delete</button>`:""}
     ${i.origin==="zoho"?`<div class="sub" style="margin-top:10px">This came from Zoho. If you load a new Zoho backup, Zoho's version comes back.</div>`:i.approved_by?`<div class="sub" style="margin-top:10px">Approved by ${esc(pname(i.approved_by))}, ${fmtDT(i.approved_at)}</div>`:""}`);
