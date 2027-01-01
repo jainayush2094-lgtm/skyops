@@ -63,8 +63,9 @@ input,select,textarea{width:100%;background:var(--panel);border:1px solid var(--
 .modal>.row{flex-wrap:wrap}
 .tw{overflow-x:auto}.lt{width:100%;border-collapse:collapse}.lt th{text-align:left;color:var(--muted);font-size:13px;font-weight:500;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}.lt td{padding:10px 8px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}.lt .n{text-align:right;white-space:nowrap}.lt th:last-child,.lt td:last-child{padding-right:0}
 .pdfv canvas{width:100%;height:auto;display:block;margin-bottom:10px;background:#fff;border:1px solid var(--line)}
-@media(max-width:1180px){#app{padding:0 30px 50px}.cols{gap:8px;grid-template-columns:minmax(0,1fr)}.cols>.first{order:-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 36px}.wide{display:none!important}.tr,.th{grid-template-columns:var(--c2,var(--c))}}
-@media(max-width:860px){
+@media(max-width:1440px){.cols{gap:8px;grid-template-columns:minmax(0,1fr)}.cols>.first{order:-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 36px}}
+@media(max-width:1180px){#app{padding:0 30px 50px}.wide{display:none!important}.tr,.th{gap:0 12px;grid-template-columns:var(--c2,var(--c))}}
+@media(max-width:960px){
  #side{display:none}body{padding-bottom:calc(58px + env(safe-area-inset-bottom))}#app{padding:0 18px 30px}
  #hdr{display:flex;align-items:center;gap:10px;background:#1D1A16;color:#E0BE66;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;position:sticky;top:0;z-index:20}#hdr h1{font:600 23px/1.1 'Cormorant Garamond',serif;flex:1}#hdr button{border:0;background:none;color:#CFC6B5;font-weight:600;padding:4px 0;min-width:34px;min-height:34px}#hdr #backBtn{font-size:30px;line-height:1;text-align:left;margin:-6px 0 0}
  #tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:30;padding-bottom:env(safe-area-inset-bottom)}#tabs button{border:0;background:none;padding:17px 2px;font-size:12.5px;font-weight:600;color:var(--muted)}#tabs button.on{color:var(--gold-deep)}#tabs b{color:var(--red);margin-left:3px}
@@ -75,10 +76,10 @@ input,select,textarea{width:100%;background:var(--panel);border:1px solid var(--
 }
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 .mt{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:10px 28px;align-items:center;padding:15px 0;border-bottom:1px solid var(--line)}.mt .nm{font-weight:600;overflow-wrap:anywhere}.lnk{color:var(--gold-deep);padding-inline:8px}
-.set{display:flex;gap:24px;align-items:center;justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--line);max-width:860px}.set>.btn{flex:none}
+.set{display:flex;gap:24px;align-items:center;justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--line);max-width:960px}.set>.btn{flex:none}
 .lg2{display:grid;grid-template-columns:150px 1fr;gap:4px 20px;padding:14px 0;border-bottom:1px solid var(--line)}
 .mob{padding:20px 0 6px}.mob .btn{margin-bottom:10px}
-@media(max-width:860px){.mt,.lg2{grid-template-columns:1fr}.ph.mob{display:block}.set{align-items:flex-start;flex-direction:column;gap:12px}.stack{display:block!important;margin-bottom:7px}.hd .btn{flex:1 1 auto;padding:11px 7px;font-size:13.5px;white-space:nowrap}}
+@media(max-width:960px){.mt,.lg2{grid-template-columns:1fr}.ph.mob{display:block}.set{align-items:flex-start;flex-direction:column;gap:12px}.stack{display:block!important;margin-bottom:7px}.hd .btn{flex:1 1 auto;padding:11px 7px;font-size:13.5px;white-space:nowrap}}
 .x{float:right;border:0;background:none;color:var(--gold-deep);font-weight:600;padding:4px 0 12px 20px;margin-top:-8px}.x+*{clear:right}
 /* v3.0: bills */
 .kvb{width:100%;border:0;background:none;text-align:left;border-bottom:1px solid var(--line);color:var(--gold-deep);font-weight:600}
@@ -88,15 +89,15 @@ input,select,textarea{width:100%;background:var(--panel);border:1px solid var(--
 .need{border-color:var(--red)}.rm{border:0;background:none;font-size:22px;line-height:1;color:var(--muted);padding:8px}.rm:hover{color:var(--red)}.hint{grid-column:2/6;text-align:right;color:var(--muted);font-size:13px}.hint:empty{display:none}.hint button{border:0;background:none;color:var(--gold-deep);padding:7px 0 0;font-size:13px}
 .badd{max-width:560px;padding-top:4px}.bt{display:grid;grid-template-columns:minmax(0,1fr) 400px;margin-top:26px;padding-bottom:40px}.bt>*{grid-column:2}.bb{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.bb .btn-green{flex:1}.acts{white-space:nowrap}
 input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-@media(max-width:860px){.bf{grid-template-columns:minmax(0,1fr);gap:14px}#bL{margin-top:20px}.bl{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:10px 12px}.bl .no{display:none}.bl .nm{grid-column:1/3}.bl .rm{grid-row:1;grid-column:3;justify-self:end;margin:-6px -8px 0 0}.bl .ph{display:block;font-size:12.5px;margin-bottom:3px}.hint{grid-column:1/-1;text-align:left}.bt{grid-template-columns:minmax(0,1fr)}.bt>*{grid-column:1}.bb .btn{flex:1 1 auto}.acts{display:flex;gap:8px;justify-content:flex-start;padding-top:9px}.acts .btn-green,.acts .btn-ghost{order:-1}.hd .only+.btn{flex:1}.tabs{max-width:100%}}
-@media(min-width:861px) and (max-width:1180px){.bl{--c:22px minmax(0,1fr) 118px 118px 100px 30px!important;gap:0 12px}}
+@media(max-width:960px){.bf{grid-template-columns:minmax(0,1fr);gap:14px}#bL{margin-top:20px}.bl{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:10px 12px}.bl .no{display:none}.bl .nm{grid-column:1/3}.bl .rm{grid-row:1;grid-column:3;justify-self:end;margin:-6px -8px 0 0}.bl .ph{display:block;font-size:12.5px;margin-bottom:3px}.hint{grid-column:1/-1;text-align:left}.bt{grid-template-columns:minmax(0,1fr)}.bt>*{grid-column:1}.bb .btn{flex:1 1 auto}.acts{display:flex;gap:8px;justify-content:flex-start;padding-top:9px}.acts .btn-green,.acts .btn-ghost{order:-1}.hd .only+.btn{flex:1}.tabs{max-width:100%}}
+@media(min-width:961px) and (max-width:1180px){.bl{--c:22px minmax(0,1fr) 118px 118px 100px 30px!important;gap:0 12px}}
 /* v3.1 */
 .toSky{color:#E0BE66!important;border:1px solid #5A4F3C!important;border-radius:3px;padding:5px 11px!important;font-size:13px}
 .stg{font-size:13px;font-weight:600;white-space:nowrap}.stg::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:currentColor;vertical-align:1px}.stg.out{color:var(--green)}.stg.in{color:var(--amber)}
 .ordl{border:0;background:none;padding:4px 12px 4px 0;color:var(--gold-deep);font-weight:600;text-align:left}.ordl:disabled{color:var(--muted);cursor:default}
 .big3{margin-bottom:14px;border-bottom:1px solid var(--line)}.big3 .tab{font-size:16px;margin-bottom:-1px}
 .tools.tight .nw{order:3;margin-left:auto}
-@media(max-width:860px){
+@media(max-width:960px){
  #tabs{grid-template-columns:repeat(4,1fr);padding-top:3px}#tabs button{padding:9px 2px 10px;font-size:13px}body{padding-bottom:calc(82px + env(safe-area-inset-bottom))}.toast{bottom:98px}
  .tools.tight{gap:8px 10px;padding-top:12px;margin-bottom:4px}.tools.tight .find{flex:1 1 0;min-width:0}.tools.tight .find input{padding:9px 11px}.tools.tight .nw{order:0;margin:0;padding:10px 13px;font-size:13.5px;white-space:nowrap}.tools.tight .tabs{flex:1 0 100%}
  .tools.tight~#ivL .tr,.tools.tight~#pyL .tr{padding:10px 0}#hdr{padding-top:calc(9px + env(safe-area-inset-top));padding-bottom:9px}
@@ -109,7 +110,7 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
 .bk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:400;margin-top:6px}.bk input{width:76px!important;padding:5px 8px!important}
 .jl{display:grid;grid-template-columns:minmax(0,1fr) 150px 40px;gap:0 20px;padding:4px 0 18px;border-bottom:1px solid var(--line);align-items:start;max-width:760px}.jl.cv{grid-template-columns:minmax(0,1fr) 130px minmax(0,1fr) 110px 40px;max-width:none}.jl .rm{margin-top:42px}.jl .bp{min-height:44px}.jq input{text-align:right}
 @media(max-width:1180px){.bf.b4{grid-template-columns:1fr 1fr}.bf.b4>*{margin-bottom:14px}}
-@media(max-width:860px){.bf.b4{grid-template-columns:1fr 1fr;gap:0 12px}.bf.b4>:first-child,.bf.b4>:last-child{grid-column:1/-1}.jl,.jl.cv{grid-template-columns:minmax(0,1fr) 96px;gap:0 12px;position:relative}.jl .rm{position:absolute;right:-6px;top:2px;margin:0;padding:10px}.bk{flex-wrap:nowrap}}
+@media(max-width:960px){.bf.b4{grid-template-columns:1fr 1fr;gap:0 12px}.bf.b4>:first-child,.bf.b4>:last-child{grid-column:1/-1}.jl,.jl.cv{grid-template-columns:minmax(0,1fr) 96px;gap:0 12px;position:relative}.jl .rm{position:absolute;right:-6px;top:2px;margin:0;padding:10px}.bk{flex-wrap:nowrap}}
 /* v4.1 */
 .rbr{display:flex;gap:14px;justify-content:space-between;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:12px 0}.rbr:hover{background:var(--soft)}.rbr .meta{display:block;font-size:13px;color:var(--muted)}.rbr .r{white-space:nowrap}
 /* v4.2 */
@@ -118,18 +119,22 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
 .rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:34px 54px;padding-top:6px}.rg button{display:block;width:100%;text-align:left;border:0;background:none;border-bottom:1px solid var(--line);padding:13px 0}.rg button b{display:block;font-weight:600}.rg button span{color:var(--muted);font-size:13px}.rg button:hover b{color:var(--gold-deep)}
 .tot{background:var(--soft);box-shadow:-12px 0 var(--soft),12px 0 var(--soft)}.rt{gap:0 14px!important}.rb{display:block;height:4px;background:var(--gold);margin-top:7px;max-width:100%}
 @media(max-width:1180px){.cs{grid-template-columns:var(--c2)}.tr.rt,.th.rt,.tr.tot{grid-template-columns:var(--c);gap:0 10px!important;font-size:13.5px}}
-@media(max-width:860px){.cs{grid-template-columns:1fr 1fr;gap:8px 12px}.cs .nm{grid-column:1/-1}.cs .qt{display:none}.cs label .ph{display:block;font-size:12.5px;margin-bottom:3px}.cs>span:last-child{grid-column:1/-1;text-align:left}.cs>span:last-child:empty{display:none}.tr.rt,.tr.tot{grid-template-columns:var(--p);font-size:14.5px}.rg{gap:26px}.tot{box-shadow:none;padding-left:10px;padding-right:10px}}
+@media(max-width:960px){.cs{grid-template-columns:1fr 1fr;gap:8px 12px}.cs .nm{grid-column:1/-1}.cs .qt{display:none}.cs label .ph{display:block;font-size:12.5px;margin-bottom:3px}.cs>span:last-child{grid-column:1/-1;text-align:left}.cs>span:last-child:empty{display:none}.tr.rt,.tr.tot{grid-template-columns:var(--p);font-size:14.5px}.rg{gap:26px}.tot{box-shadow:none;padding-left:10px;padding-right:10px}}
 /* v4.5 */
 .imb{padding:8px 0;min-height:44px}#imB.on{position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
-@media(max-width:860px){#imB.on{top:52px}}
+@media(max-width:960px){#imB.on{top:52px}}
 /* v5.0 */
 #hdr h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#bkBtn{position:relative;display:inline-flex;align-items:center;justify-content:center}#bkBtn.due::after{content:"";position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#E58A84;border:2px solid #1D1A16}
 .modal:has(.lt.pf){width:min(600px,100%)}
 .pc{max-width:940px}.pc h2{font-size:16px;font-weight:600}.pc0{height:216px}.pct{min-height:40px;padding:4px 0 8px}.pct b{font:600 30px/1.1 'Cormorant Garamond',serif;font-variant-numeric:lining-nums tabular-nums;margin-right:6px}
 .pcb{display:flex;position:relative}.pcb button{flex:1;position:relative;border:0;background:none;padding:0;min-width:0}.pcb i{position:absolute;left:50%;transform:translateX(-50%);width:min(24px,calc(100% - 2px));background:var(--gold);opacity:.55;border-radius:4px 4px 0 0}.pcb i.neg{background:var(--red);border-radius:0 0 4px 4px}.pcb .on i{opacity:1}.pcb hr{position:absolute;left:0;right:0;margin:0;border:0;border-top:1px solid var(--line2)}
 .pcx{display:flex;color:var(--muted);font-size:12px;padding-top:6px}.pcx span{flex:1;text-align:center}
-@media(max-width:860px){#tabs{display:flex;flex-wrap:wrap}#tabs button{flex:1 0 25%}#hdr{gap:8px}.lt.pf{font-size:13px}.lt.pf th,.lt.pf td{padding-right:7px}.lt.pf td:first-child{overflow-wrap:anywhere;min-width:96px}.pct .m{font-size:13px}}
-@media(min-width:861px) and (max-height:900px){#side>div{padding:16px 0 10px}.brand{padding-bottom:14px}#side button{padding:8px 24px}#side .end{padding-top:10px}}
+@media(max-width:960px){#tabs{display:flex;flex-wrap:wrap}#tabs button{flex:1 0 25%}#hdr{gap:8px}.lt.pf{font-size:13px}.lt.pf th,.lt.pf td{padding-right:7px}.lt.pf td:first-child{overflow-wrap:anywhere;min-width:96px}.pct .m{font-size:13px}}
+@media(min-width:961px) and (max-height:900px){#side>div{padding:16px 0 10px}.brand{padding-bottom:14px}#side button{padding:8px 24px}#side .end{padding-top:10px}}
+.fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 44px;margin-top:4px}.fx h2{font-size:16px;font-weight:600;margin:0 0 6px}.fx .kv{padding:7px 0}
+@media(max-width:960px){.fx .blk{margin-bottom:22px}#itT{gap:6px 18px}}
+.fx .kv b{white-space:nowrap;text-align:right}
+@media(max-width:960px){#itT{flex-wrap:wrap!important;overflow:visible!important}}
 </style>
 </head>
 <body>
@@ -140,7 +145,7 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
 <div id="modalHost"></div>
 <script>
 const SUPABASE_URL="https://hdgvdononhesrwwnabtg.supabase.co", SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkZ3Zkb25vbmhlc3J3d25hYnRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1MjA4NDcsImV4cCI6MjA5OTA5Njg0N30.wd23Pbqdqa13Zk3zB8I4N7YsJoHtctJhDfkiD5ocx7w";
-const BOOKS_VERSION="6.3", LS="skyops_";
+const BOOKS_VERSION="6.4", LS="skyops_";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id), app=$("app");
 let FIRM={inv_name:"Testing & Training",inv_line:"Uttarakhand, India",name:"SKY IMPEX",line:"Rishikesh, Uttarakhand"};
@@ -746,17 +751,53 @@ function damageList(){modal(`<h2>Godown damage</h2><p class="sub" style="margin:
 let S0=null;
 /* ---------- one item ---------- */
 const MK={INVOICE:"Sold, bill",CREDIT_NOTE:"Returned, credit note",BILL:"Purchased, bill",CONVERT:"Converted",CHANGE:"Added or removed",COUNT:"Counted",DAMAGE:"Damaged","OLD ENTRY CHANGED":"Old Zoho entry changed"};
+let itR="all",itV="sales",itQ="",itId="";
+const itDates=()=>{const k=pfR;pfR=itR;const d=pfDates();pfR=k;return d;};
 async function vItem(id,ok){
-  const i=await rpc("books_item",{p_id:id});if(!ok())return;S.it=i;const A=can("books_approve"),o=isOwner(),q=num(i.qty),f=q-num(i.promised);
-  const C="--c:92px minmax(0,1fr) 90px 100px;--p:minmax(0,1fr) auto";
+  if(itId!==id){itId=id;itQ="";itR="all";itV="sales";}S.itN=0;
+  const bill=can("books_invoice")||can("books_approve");
+  const [i,d]=await Promise.all([rpc("books_item",{p_id:id}),bill?rpc("books_item_detail",{p_id:id}).catch(e=>({err:e})):null]);if(!ok())return;
+  S.it=i;S.itD=d&&!d.err?d:null;const A=can("books_approve"),o=isOwner(),q=num(i.qty),f=q-num(i.promised);
   app.innerHTML=`<div class="hd"><div class="t"><button class="crumb" onclick="go('stock')">‹ Stock</button><h1>${esc(i.name)}${i.code?` <span class="m" style="font-weight:400">${esc(i.code)}</span>`:""}</h1>${i.track?`<div class="big" ${q<0?'style="color:var(--red)"':""}>${qf(q)} <span style="font-size:.5em">${un(i.unit)}</span></div><p>in stock${num(i.promised)?`, ${qf(i.promised)} dispatched but not billed, <b style="font-weight:600;color:var(${f<0?"--red":"--text"})">${qf(f)} after billing</b>`:""}</p>`:`<p>Stock of this item is not kept.</p>`}</div>
       ${A&&i.track?`<button class="btn btn-green" onclick="go('adj/CONVERT~${id}')">Convert</button><button class="btn btn-ghost" onclick="go('adj/COUNT~${id}')">Count</button><button class="btn btn-ghost" onclick="go('adj/CHANGE~${id}')">Add or remove</button>`:""}${A&&!i.track?`<button class="btn btn-green" onclick="keepForm()">Keep stock</button>`:""}${A?`<button class="btn btn-ghost" onclick="itemForm(S.it)">Edit</button>`:""}</div>
     ${num(i.coming)?`<div class="notif" style="cursor:default">${qf(i.coming)} received and verified, but the purchase bill is not entered. Stock goes up when you approve that bill.</div>`:""}
-    <div class="cols"><div class="blk"><h2>Movements since ${fmtDT(i.at)}</h2>${i.moves.length?`<div class="th" style="${C}"><span>Date</span><span>Details</span><span class="r">Change</span><span class="r">Balance</span></div>`+i.moves.map(m=>{const u=num(m.qty)>0,open=m.kind==="INVOICE"?`openInvoice('${m.src}')`:m.kind==="CREDIT_NOTE"?`openCredit('${m.src}')`:m.kind==="BILL"&&o?`openBill('${m.src}')`:["CONVERT","CHANGE","COUNT","DAMAGE"].includes(m.kind)?`openAdj('${m.src}')`:"void 0";
-        return tr(C,open,`<span class="m lg">${fmtD(m.date)}</span><span class="nm">${MK[m.kind]||m.kind} ${esc(m.ref)}<span class="meta ph">${fmtD(m.date)}</span></span><b class="r" style="color:var(${u?"--green":"--text"})">${u?"+":""}${qf(m.qty)}<span class="meta ph">Balance ${qf(m.bal)}</span></b><span class="r lg">${qf(m.bal)}</span>`);}).join(""):`<div class="sub" style="padding:14px 0">No change since the Zoho backup.</div>`}<div class="kv" style="padding-top:14px">${i.own_track?"Stock":"Zoho stock"} at the start<b>${qf(i.open_qty)}</b></div></div>
-    <div class="first">${i.orders.length?`<div class="blk"><h2>Dispatched, not billed</h2>${i.orders.map(x=>`<button class="kv kvb" style="color:var(--text);font-weight:500" onclick="openOrder('order','${x.id}')"><span>${esc(x.customer)}<br><span class="m" style="font-weight:400;font-size:13px">Order #${x.no}, ${x.status.toLowerCase()}</span></span><b>${qf(x.qty)}</b></button>`).join("")}</div>`:""}
-      <div class="blk"><h2>About this item</h2><div class="kv">Sold in 90 days<b>${qf(i.sold90)}</b></div>${o&&i.track?`<button class="kv kvb" onclick="csQ=S.it.name;csF='all';go('costs')"><span>Cost now<br><span class="m" style="font-weight:400;font-size:13px">${(SRC[srcOf(i)]||SRC.zoho)[0]}</span></span><b>${rs(r2(num(i.cost)))}${num(i.extra)?" + "+rs(num(i.extra)):""}</b></button><div class="kv">Stock value<b>${rs(Math.round(Math.max(0,q)*num(i.cost)))}</b></div>`:""}${num(i.low_at)?`<div class="kv">Low when<b>${qf(i.low_at)}</b></div>`:""}</div>
-      ${o&&i.bought?.length?`<div class="blk"><h2>Last purchases</h2>${i.bought.map(b=>`<button class="kv kvb" style="color:var(--text);font-weight:500" onclick="openBill('${b.id}')"><span>${esc(b.vendor)}<br><span class="m" style="font-weight:400;font-size:13px">${fmtD(b.date)}, ${qf(b.qty)} pieces</span></span><b>${rs(b.rate)}</b></button>`).join("")}</div>`:""}</div></div>`;
+    ${d?.err?`<div class="notif" style="cursor:default">${/find the function|PGRST202|schema cache/i.test((d.err.code||"")+d.err.message)?"Sales and profit of this item need the new database file. Run it in Supabase, then open this page again.":"Sales could not be loaded. "+esc(nice(d.err))}</div>`:""}
+    ${S.itD?`<div class="tabs" style="margin-bottom:18px">${[["all","All time"],["month","This month"],["last","Last month"],["fy","This year"]].map(([k,l])=>`<button class="tab" data-r="${k}" onclick="itR='${k}';S.itN=0;drawIt()">${l}</button>`).join("")}</div>`:""}
+    <div class="fx"><div id="itP" style="display:contents"></div>
+      <div class="blk"><h2>Stock and cost</h2>${o&&i.track?`<button class="kv kvb" onclick="csQ=S.it.name;csF='all';go('costs')"><span>Cost now<br><span class="m" style="font-weight:400;font-size:13px">${(SRC[srcOf(i)]||SRC.zoho)[0]}</span></span><b>${rs(r2(num(i.cost)))}${num(i.extra)?" + "+rs(num(i.extra)):""}</b></button><div class="kv">Stock value<b>${rs(Math.round(Math.max(0,q)*num(i.cost)))}</b></div>`:""}<div class="kv">Sold in 90 days<b>${qf(i.sold90)}</b></div>${i.track&&num(i.sold90)>0&&q>0?`<div class="kv">Stock will last<b>about ${Math.max(1,Math.round(q/num(i.sold90)*90))} days</b></div>`:""}${num(i.low_at)?`<div class="kv">Low when<b>${qf(i.low_at)}</b></div>`:""}</div>
+      ${i.orders.length?`<div class="blk"><h2>Dispatched, not billed</h2>${i.orders.map(x=>`<button class="kv kvb" style="color:var(--text);font-weight:500" onclick="openOrder('order','${x.id}')"><span>${esc(x.customer)}<br><span class="m" style="font-weight:400;font-size:13px">Order #${x.no}, ${x.status.toLowerCase()}</span></span><b>${qf(x.qty)}</b></button>`).join("")}</div>`:""}</div>
+    <div class="tabs big3" id="itT">${[...(S.itD?[["sales","Sold to"],["cust","Customers"],["month","Months"]]:[]),...(S.itD?.buys?[["buys","Purchases"]]:[]),["moves","Stock movements"]].map(([k,l])=>`<button class="tab" data-i="${k}" onclick="itV='${k}';S.itN=0;drawIt()">${l}</button>`).join("")}</div>
+    <div id="itF"></div><div id="itL"></div>`;drawIt();
+}
+/* profit counts only bills whose cost is known, the same way as the Profit screen */
+function itSum(l){const t={qty:0,sq:0,sa:0,back:0,sale:0,ks:0,cost:0,miss:0,est:false,n:0};l.forEach(x=>{const q=num(x.qty),a=num(x.sale);t.qty+=q;t.sale+=a;if(x.inv){t.sq+=q;t.sa+=a;t.n++;}else t.back-=q;if(x.known){t.ks+=a;t.cost+=num(x.cost);}else if(a)t.miss+=a;if(x.est)t.est=true;});t.sale=r2(t.sale);t.ks=r2(t.ks);t.profit=t.ks-t.cost;t.avg=t.sq?t.sa/t.sq:0;return t;}
+function itRows(){const [f,t]=itDates();return S.itD.sales.filter(x=>(!f||x.date>=f)&&(!t||x.date<=t));}
+function drawIt(){
+  if(!$("itL"))return;const i=S.it,D=S.itD,o=isOwner(),N=S.itN||60;const V=!D?"moves":itV==="buys"&&!D.buys?"sales":itV;
+  document.querySelectorAll("[data-r]").forEach(b=>b.classList.toggle("on",b.dataset.r===itR));document.querySelectorAll("[data-i]").forEach(b=>b.classList.toggle("on",b.dataset.i===V));
+  const cl=v=>`color:var(${v<0?"--red":"--green"})`,all=D?itRows():[],T=itSum(all),pf=o&&i.track;
+  if(D){const rt=new Map(),inv=all.filter(x=>x.inv&&num(x.qty)>0);let lo=1/0,hi=0,last=null;inv.forEach(x=>x.rates.forEach(v=>{v=num(v);if(!(v>0))return;rt.set(v,(rt.get(v)||0)+1);lo=Math.min(lo,v);hi=Math.max(hi,v);last=last??v;}));const top=[...rt].sort((a,b)=>b[1]-a[1])[0],kv=(a,b,c)=>`<div class="kv">${a}<b ${c?`style="${c}"`:""}>${b}</b></div>`;
+    $("itP").innerHTML=`<div class="blk"><h2>${pf?"Sales and profit":"Sales"}</h2>${kv("Pieces sold",qf(T.sq))}${T.back?kv("Returned",qf(T.back)):""}${kv("Sale",rs(T.sale))}${pf&&T.cost?kv("Cost of these",rs(Math.round(T.cost)))+kv("Profit",rs(Math.round(T.profit)),cl(T.profit))+kv("Profit %",pct(T.ks,T.cost),cl(T.profit))+(T.qty>0&&!T.miss?kv("Profit on each piece",rs(r2(T.profit/T.qty)),cl(T.profit)):""):""}${pf&&T.miss?kv("Sale without a known cost",rs(r2(T.miss))):""}</div>
+      <div class="blk"><h2>Selling rate</h2>${rt.size?kv("Last",rs(last))+kv("Average",rs(r2(T.avg)))+(top[1]>1?kv("Most common",`${rs(top[0])}, ${top[1]} bills`):"")+kv("Lowest",rs(lo))+kv("Highest",rs(hi)):`<div class="sub">Not sold in this time</div>`}</div>`;}
+  const fd=V==="sales"||V==="cust";if($("itF").dataset.v!==String(fd)){$("itF").dataset.v=fd;$("itF").innerHTML=fd?`<input id="itQ" type="search" aria-label="Search customer" placeholder="Search customer or bill" value="${esc(itQ)}" oninput="itQ=this.value;S.itN=0;drawIt()" style="max-width:420px">`:"";}
+  const s=fd?itQ.trim().toLowerCase():"",has=(...a)=>!s||a.some(x=>String(x).toLowerCase().includes(s)),rate=x=>x.rates.filter(v=>num(v)>0).map(v=>rs(v)).join(", ")||rs(0);
+  const P=x=>x.cost==null||!x.ok?`<span class="r m lg wide"></span><span class="r m lg">Not known</span><span class="r lg"></span>`:`<span class="r m lg wide">${rs(Math.round(x.cost))}</span><b class="r lg" style="${cl(x.p)}">${rs(Math.round(x.p))}</b><span class="r lg">${pct(x.s,x.cost)}</span>`,
+    PH=pf?`<span class="r wide">Cost</span><span class="r">Profit</span><span class="r">%</span>`:"",pc=pf?" 92px 92px 58px":"",pc2=pf?" 80px 52px":"",ph=(a,x)=>`<span class="r ph"><b>${a}</b>${pf?`<span class="meta" ${x.ok?`style="${cl(x.p)}"`:""}>${x.ok?`${rs(Math.round(x.p))}, ${pct(x.s,x.cost)}`:"Profit not known"}</span>`:""}</span>`;
+  const grp=(key)=>{const m=new Map();all.forEach(x=>{const k=key(x);m.has(k)||m.set(k,[]);m.get(k).push(x);});return [...m].map(([k,l])=>{const t=itSum(l);return{k,l,t,cost:t.cost,p:t.profit,s:t.ks,ok:t.ks!==0||t.cost!==0};});};
+  let C,h,l,row,foot="";
+  if(V==="sales"){C=`--c:minmax(0,1fr) 70px 110px 110px${pc};--c2:minmax(0,1fr) 54px 92px 96px${pc2};--p:minmax(0,1fr) auto`;h=`<span>Customer</span><span class="r">Pieces</span><span class="r">Rate</span><span class="r">Amount</span>${PH}`;l=all.filter(x=>has(x.party,x.no));
+    row=x=>{const y={cost:x.cost,p:num(x.sale)-num(x.cost),s:x.sale,ok:x.known};return tr(C,x.inv?`openInvoice('${x.id}')`:`openCredit('${x.id}')`,`<span class="nm">${esc(x.party)}<span class="meta">${fmtD(x.date)}, ${x.inv?"bill":"returned, credit note"} ${esc(x.no)}<span class="ph"><br>${qf(x.qty)} at ${rate(x)}</span>${pf&&x.est?", estimate":""}</span></span><span class="r lg">${qf(x.qty)}</span><b class="r lg">${rate(x)}</b><span class="r lg">${rs(x.sale)}</span>${pf?P(y):""}${ph(rs(x.sale),y)}`);};}
+  else if(V==="cust"){C=`--c:minmax(0,1fr) 60px 92px 92px 104px${pc};--c2:minmax(0,1fr) 50px 80px 80px 86px${pc2};--p:minmax(0,1fr) auto`;h=`<span>Customer</span><span class="r">Pieces</span><span class="r">Last rate</span><span class="r">Average</span><span class="r">Sale</span>${PH}`;l=grp(x=>x.pid).filter(g=>has(g.l[0].party,...g.l.map(x=>x.no))).sort((a,b)=>b.t.sale-a.t.sale);
+    row=g=>{const f=g.l.find(x=>x.inv);return tr(C,`go('party/${g.k}')`,`<span class="nm">${esc(g.l[0].party)}<span class="meta">${g.t.n} bill${g.t.n===1?"":"s"}, last ${fmtD((f||g.l[0]).date)}<span class="ph"><br>${qf(g.t.qty)} pieces${f?`, last rate ${rate(f)}`:""}</span></span></span><span class="r lg">${qf(g.t.qty)}</span><b class="r lg">${f?rate(f):""}</b><span class="r lg">${g.t.avg?rs(r2(g.t.avg)):""}</span><span class="r lg">${rs(g.t.sale)}</span>${pf?P(g):""}${ph(rs(g.t.sale),g)}`);};}
+  else if(V==="month"){C=`--c:minmax(0,1fr) 90px 120px 120px${pc};--c2:minmax(0,1fr) 70px 100px 100px${pc2};--p:minmax(0,1fr) auto`;h=`<span>Month</span><span class="r">Pieces</span><span class="r">Average rate</span><span class="r">Sale</span>${PH}`;l=grp(x=>x.date.slice(0,7));
+    row=g=>`<div class="tr" style="${C};cursor:default"><span class="nm">${new Date(g.k+"-01T00:00Z").toLocaleDateString("en-IN",{month:"long",year:"numeric",timeZone:"UTC"})}<span class="meta">${g.t.n} bill${g.t.n===1?"":"s"}<span class="ph">, ${qf(g.t.qty)} pieces at ${rs(r2(g.t.avg))}</span></span></span><span class="r lg">${qf(g.t.qty)}</span><span class="r lg">${g.t.avg?rs(r2(g.t.avg)):""}</span><span class="r lg">${rs(g.t.sale)}</span>${pf?P(g):""}${ph(rs(g.t.sale),g)}</div>`;}
+  else if(V==="buys"){const [f,t]=itDates();C="--c:92px minmax(0,1fr) 90px 120px 130px;--p:minmax(0,1fr) auto";h=`<span>Date</span><span>Vendor</span><span class="r">Pieces</span><span class="r">Rate</span><span class="r">Amount</span>`;l=D.buys.filter(x=>(!f||x.date>=f)&&(!t||x.date<=t));
+    row=x=>tr(C,`openBill('${x.id}')`,`<span class="m lg">${fmtD(x.date)}</span><span class="nm">${esc(x.vendor)}<span class="meta">${x.kind==="RETURN"?"Returned to vendor":"Bill"} ${esc(x.no)}<span class="ph">, ${fmtD(x.date)}<br>${qf(x.qty)} at ${rs(num(x.rate))}</span></span></span><span class="r lg">${qf(x.qty)}</span><b class="r lg">${rs(num(x.rate))}</b><span class="r lg">${rs(r2(num(x.qty)*num(x.rate)))}</span><b class="r ph">${rs(r2(num(x.qty)*num(x.rate)))}</b>`);foot=`<div class="sub" style="padding:12px 0">Only purchase bills in Books are shown. Zoho purchase bills were not brought in.</div>`;}
+  else{C="--c:92px minmax(0,1fr) 90px 100px;--p:minmax(0,1fr) auto";h=`<span>Date</span><span>Details</span><span class="r">Change</span><span class="r">Balance</span>`;l=i.moves;
+    row=m=>{const u=num(m.qty)>0,open=m.kind==="INVOICE"?`openInvoice('${m.src}')`:m.kind==="CREDIT_NOTE"?`openCredit('${m.src}')`:m.kind==="BILL"&&o?`openBill('${m.src}')`:["CONVERT","CHANGE","COUNT","DAMAGE"].includes(m.kind)?`openAdj('${m.src}')`:"void 0";
+      return tr(C,open,`<span class="m lg">${fmtD(m.date)}</span><span class="nm">${MK[m.kind]||m.kind} ${esc(m.ref)}<span class="meta ph">${fmtD(m.date)}</span></span><b class="r" style="color:var(${u?"--green":"--text"})">${u?"+":""}${qf(m.qty)}<span class="meta ph">Balance ${qf(m.bal)}</span></b><span class="r lg">${qf(m.bal)}</span>`);};foot=`<div class="kv" style="padding-top:14px">${i.own_track?"Stock":"Zoho stock"} at the start, ${fmtDT(i.at)}<b>${qf(i.open_qty)}</b></div>`;}
+  if(pf&&["sales","cust","month"].includes(V)&&T.est)foot=`<div class="sub" style="padding:12px 0">Old Zoho bills are counted at today's cost, so their profit is an estimate. Bills made in Books use the cost on that day.</div>`;
+  $("itL").innerHTML=(l.length?`<div class="th" style="${C}">${h}</div>`+l.slice(0,N).map(row).join("")+(l.length>N?`<button class="btn btn-ghost" style="margin-top:18px" onclick="S.itN=${N+100};drawIt()">Show more</button>`:""):`<div class="empty" style="padding:40px 20px">${V==="moves"?"No change since the Zoho backup.":V==="buys"?"No purchase bill of this item in this time":"Nothing here"}</div>`)+foot;
 }
 document.addEventListener("wheel",()=>{const a=document.activeElement;if(a&&a.type==="number")a.blur();},{passive:true});
 document.addEventListener("keydown",e=>{if((e.key==="ArrowUp"||e.key==="ArrowDown")&&e.target.type==="number")e.preventDefault();});
